@@ -1,83 +1,69 @@
 import pygame
-import sys
+import random
 
 pygame.init()
-# Screen setup
-WIDTH, HEIGHT = 800, 600
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("2D Character Interaction")
+screen = pygame.display.set_mode((800, 600))
 clock = pygame.time.Clock()
 
 # Colors
 WHITE = (255, 255, 255)
-GRAY = (200, 200, 200)
-BLACK = (0, 0, 0)
-RED = (255, 0, 0)
 BLUE = (0, 0, 255)
+YELLOW = (255, 255, 0)
+RED = (255, 0, 0)
+GREEN = (0, 255, 0)
+BLACK = (0, 0, 0)
 
-# Character setup
-# Agar tumhare paas images hain, toh 'pygame.Surface' ki jagah 'pygame.image.load("image.png")' use karna
-p1_img = pygame.Surface((60, 100))
-p1_img.fill(RED) # Placeholder for P1
-p2_img = pygame.Surface((60, 100))
-p2_img.fill(BLUE) # Placeholder for P2
+# Player 1 (Controlled)
+p1_pos = [400, 300]
+p1_speed = 5
+p1_frame = 0
 
-p1_rect = p1_img.get_rect(center=(200, 300))
-p2_rect = p2_img.get_rect(center=(600, 300))
-speed = 5
+# Player 2 (AI Bot)
+p2_pos = [100, 100]
+p2_speed = 2
+p2_frame = 0
 
-# Buttons for P1 and P2
-btns_p1 = [pygame.Rect(50, 400, 60, 60), pygame.Rect(50, 500, 60, 60), 
-           pygame.Rect(10, 450, 60, 60), pygame.Rect(110, 450, 60, 60)]
-btns_p2 = [pygame.Rect(690, 400, 60, 60), pygame.Rect(690, 500, 60, 60), 
-           pygame.Rect(630, 450, 60, 60), pygame.Rect(690, 450, 60, 60)]
-
-def draw_btn(rect, text):
-    pygame.draw.rect(screen, GRAY, rect)
-    pygame.draw.rect(screen, BLACK, rect, 2)
-    font = pygame.font.SysFont(None, 30)
-    txt = font.render(text, True, BLACK)
-    screen.blit(txt, (rect.x + 20, rect.y + 15))
+def draw_puppet(surface, pos, frame, color_body):
+    # pos is [x, y]
+    # Animation logic: swing arms and legs based on frame
+    swing = 10 * (1 if frame % 20 < 10 else -1)
+    
+    # Body
+    pygame.draw.rect(surface, color_body, (pos[0], pos[1], 20, 40))
+    # Head
+    pygame.draw.circle(surface, YELLOW, (pos[0]+10, pos[1]-10), 10)
+    # Arms
+    pygame.draw.rect(surface, (200, 200, 200), (pos[0]-10, pos[1]+5, 10, 20)) # Left
+    pygame.draw.rect(surface, (200, 200, 200), (pos[0]+20, pos[1]+5, 10, 20)) # Right
+    # Legs (Moving)
+    pygame.draw.rect(surface, BLACK, (pos[0], pos[1]+40, 8, 15 + swing), 2)
+    pygame.draw.rect(surface, BLACK, (pos[0]+12, pos[1]+40, 8, 15 - swing), 2)
 
 running = True
 while running:
     screen.fill(WHITE)
+    p1_frame += 1
+    p2_frame += 1
     
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
 
-    m_pos = pygame.mouse.get_pos()
-    m_click = pygame.mouse.get_pressed()
+    keys = pygame.key.get_pressed()
+    moving = False
+    if keys[pygame.K_UP]: p1_pos[1] -= p1_speed; moving = True
+    if keys[pygame.K_DOWN]: p1_pos[1] += p1_speed; moving = True
+    if keys[pygame.K_LEFT]: p1_pos[0] -= p1_speed; moving = True
+    if keys[pygame.K_RIGHT]: p1_pos[0] += p1_speed; moving = True
 
-    if m_click[0]:
-        # P1 Controls
-        if btns_p1[0].collidepoint(m_pos): p1_rect.y -= speed
-        if btns_p1[1].collidepoint(m_pos): p1_rect.y += speed
-        if btns_p1[2].collidepoint(m_pos): p1_rect.x -= speed
-        if btns_p1[3].collidepoint(m_pos): p1_rect.x += speed
-        
-        # P2 Controls
-        if btns_p2[0].collidepoint(m_pos): p2_rect.y -= speed
-        if btns_p2[1].collidepoint(m_pos): p2_rect.y += speed
-        if btns_p2[2].collidepoint(m_pos): p2_rect.x -= speed
-        if btns_p2[3].collidepoint(m_pos): p2_rect.x += speed
+    # AI Bot Logic: Follow Player 1
+    if p2_pos[0] < p1_pos[0]: p2_pos[0] += p2_speed
+    elif p2_pos[0] > p1_pos[0]: p2_pos[0] -= p2_speed
+    if p2_pos[1] < p1_pos[1]: p2_pos[1] += p2_speed
+    elif p2_pos[1] > p1_pos[1]: p2_pos[1] -= p2_speed
 
-    # Draw characters
-    screen.blit(p1_img, p1_rect)
-    screen.blit(p2_img, p2_rect)
-
-    # Draw buttons
-    labels = ["U", "D", "L", "R"]
-    for i in range(4):
-        draw_btn(btns_p1[i], labels[i])
-        draw_btn(btns_p2[i], labels[i])
-
-    # Collision detection
-    if p1_rect.colliderect(p2_rect):
-        font = pygame.font.SysFont(None, 50)
-        text = font.render("TOUCH!", True, BLACK)
-        screen.blit(text, (WIDTH//2 - 50, 100))
+    draw_puppet(screen, p1_pos, p1_frame if moving else 0, BLUE)
+    draw_puppet(screen, p2_pos, p2_frame, RED)
 
     pygame.display.flip()
     clock.tick(60)
