@@ -1,89 +1,85 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>My 3D World</title>
-    <style>
-        body { margin: 0; overflow: hidden; }
-        #controls {
-            position: absolute; bottom: 20px; left: 20px;
-            display: grid; grid-template-columns: repeat(3, 50px); gap: 5px;
-            z-index: 100;
-        }
-        .btn {
-            width: 50px; height: 50px; background: rgba(200,200,200,0.8);
-            display: flex; align-items: center; justify-content: center;
-            font-weight: bold; cursor: pointer; border-radius: 5px;
-            user-select: none; -webkit-user-select: none;
-        }
-    </style>
-</head>
-<body>
-    <div id="controls">
-        <div></div><div class="btn" id="up">U</div><div></div>
-        <div class="btn" id="left">L</div><div></div><div class="btn" id="right">R</div>
-        <div></div><div class="btn" id="down">D</div><div></div>
-    </div>
+import pygame
+import sys
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
-    <script>
-        let scene, camera, renderer, player;
+pygame.init()
+# Screen setup
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("2D Character Interaction")
+clock = pygame.time.Clock()
 
-        function init() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x87ceeb); // Sky blue
+# Colors
+WHITE = (255, 255, 255)
+GRAY = (200, 200, 200)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
 
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 5, 10);
-            camera.lookAt(0, 0, 0);
+# Character setup
+# Agar tumhare paas images hain, toh 'pygame.Surface' ki jagah 'pygame.image.load("image.png")' use karna
+p1_img = pygame.Surface((60, 100))
+p1_img.fill(RED) # Placeholder for P1
+p2_img = pygame.Surface((60, 100))
+p2_img.fill(BLUE) # Placeholder for P2
 
-            renderer = new THREE.WebGLRenderer();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.body.appendChild(renderer.domElement);
+p1_rect = p1_img.get_rect(center=(200, 300))
+p2_rect = p2_img.get_rect(center=(600, 300))
+speed = 5
 
-            // Lights
-            const light = new THREE.DirectionalLight(0xffffff, 1);
-            light.position.set(5, 10, 5).normalize();
-            scene.add(light);
-            scene.add(new THREE.AmbientLight(0x404040));
+# Buttons for P1 and P2
+btns_p1 = [pygame.Rect(50, 400, 60, 60), pygame.Rect(50, 500, 60, 60), 
+           pygame.Rect(10, 450, 60, 60), pygame.Rect(110, 450, 60, 60)]
+btns_p2 = [pygame.Rect(690, 400, 60, 60), pygame.Rect(690, 500, 60, 60), 
+           pygame.Rect(630, 450, 60, 60), pygame.Rect(690, 450, 60, 60)]
 
-            // Ground
-            const grid = new THREE.GridHelper(20, 20);
-            scene.add(grid);
-            const geoPlane = new THREE.PlaneGeometry(20, 20);
-            const matPlane = new THREE.MeshPhongMaterial({color: 0x999999});
-            const ground = new THREE.Mesh(geoPlane, matPlane);
-            ground.rotation.x = -Math.PI / 2;
-            scene.add(ground);
+def draw_btn(rect, text):
+    pygame.draw.rect(screen, GRAY, rect)
+    pygame.draw.rect(screen, BLACK, rect, 2)
+    font = pygame.font.SysFont(None, 30)
+    txt = font.render(text, True, BLACK)
+    screen.blit(txt, (rect.x + 20, rect.y + 15))
 
-            // Player (Substitute for human model)
-            const geoPlayer = new THREE.CapsuleGeometry(0.5, 1, 4, 8);
-            const matPlayer = new THREE.MeshPhongMaterial({color: 0xff0000});
-            player = new THREE.Mesh(geoPlayer, matPlayer);
-            player.position.y = 1;
-            scene.add(player);
+running = True
+while running:
+    screen.fill(WHITE)
+    
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
 
-            animate();
-        }
+    m_pos = pygame.mouse.get_pos()
+    m_click = pygame.mouse.get_pressed()
 
-        function animate() {
-            requestAnimationFrame(animate);
-            renderer.render(scene, camera);
-        }
+    if m_click[0]:
+        # P1 Controls
+        if btns_p1[0].collidepoint(m_pos): p1_rect.y -= speed
+        if btns_p1[1].collidepoint(m_pos): p1_rect.y += speed
+        if btns_p1[2].collidepoint(m_pos): p1_rect.x -= speed
+        if btns_p1[3].collidepoint(m_pos): p1_rect.x += speed
+        
+        # P2 Controls
+        if btns_p2[0].collidepoint(m_pos): p2_rect.y -= speed
+        if btns_p2[1].collidepoint(m_pos): p2_rect.y += speed
+        if btns_p2[2].collidepoint(m_pos): p2_rect.x -= speed
+        if btns_p2[3].collidepoint(m_pos): p2_rect.x += speed
 
-        // Controls
-        const speed = 0.2;
-        document.getElementById('up').onclick = () => player.position.z -= speed;
-        document.getElementById('down').onclick = () => player.position.z += speed;
-        document.getElementById('left').onclick = () => player.position.x -= speed;
-        document.getElementById('right').onclick = () => player.position.x += speed;
+    # Draw characters
+    screen.blit(p1_img, p1_rect)
+    screen.blit(p2_img, p2_rect)
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
+    # Draw buttons
+    labels = ["U", "D", "L", "R"]
+    for i in range(4):
+        draw_btn(btns_p1[i], labels[i])
+        draw_btn(btns_p2[i], labels[i])
 
-        init();
-    </script>
-</body>
-</html>
+    # Collision detection
+    if p1_rect.colliderect(p2_rect):
+        font = pygame.font.SysFont(None, 50)
+        text = font.render("TOUCH!", True, BLACK)
+        screen.blit(text, (WIDTH//2 - 50, 100))
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
